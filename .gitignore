@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+.codex
+coverage/
+src/generated/app-server/
+.remote-codex/

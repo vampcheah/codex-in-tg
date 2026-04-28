@@ -1,0 +1,38 @@
+{
+  "name": "remote-codex-telegram",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx scripts/migrate-quiet.ts && tsx src/index.ts",
+    "remote-codex": "tsx src/cli.ts",
+    "pretypecheck": "pnpm protocol:check",
+    "protocol:check": "test -d src/generated/app-server || pnpm protocol:generate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:ensure": "tsx scripts/ensure-database.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "protocol:generate": "rm -rf src/generated/app-server && mkdir -p src/generated/app-server && codex app-server generate-ts --experimental --out src/generated/app-server",
+    "check": "pnpm typecheck && pnpm test"
+  },
+  "bin": {
+    "cit": "./bin/cit.js",
+    "remote-codex": "./bin/remote-codex.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.38.4",
+    "grammy": "^1.33.0",
+    "postgres": "^3.4.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "drizzle-kit": "^0.30.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "tasks" ADD COLUMN "input_items" jsonb DEFAULT '[]'::jsonb NOT NULL;

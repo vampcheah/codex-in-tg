@@ -1,0 +1,1 @@
+ALTER TABLE "telegram_sessions" ADD COLUMN "current_thread_id" text;

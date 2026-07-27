@@ -11,7 +11,7 @@ Telegram 控制台，用来远程观察和管理本机 Codex 开发任务。
 
 - Node.js 20+
 - pnpm
-- Docker（用于启动 PostgreSQL）
+- Docker 和同级的 `002_infrastructure`（用于启动共享 PostgreSQL）
 - Codex CLI（需要支持 `codex app-server`）
 - 一个 Telegram bot token
 - 你的 Telegram user id
@@ -21,7 +21,8 @@ Telegram 控制台，用来远程观察和管理本机 Codex 开发任务。
 ```bash
 pnpm install
 cp .env.example .env
-docker compose up -d postgres
+make -C ../002_infrastructure up-postgres
+pnpm db:ensure
 pnpm db:migrate
 pnpm start
 ```
@@ -42,7 +43,7 @@ cp .env.example .env
 TELEGRAM_BOT_TOKEN=123456:telegram-bot-token
 TELEGRAM_ALLOWED_USER_IDS=123456789
 WORKSPACE_ROOT=/absolute/path/to/your/workspace
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/remote_codex_telegram
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/remote_codex_telegram
 CODEX_BIN=codex
 APP_SERVER_LISTEN=stdio://
 PROJECTS=my_project:/absolute/path/to/your/workspace/my_project
@@ -55,7 +56,7 @@ PROGRESS_THROTTLE_SECONDS=45
 - `TELEGRAM_ALLOWED_USER_IDS`: 允许使用这个 bot 的 Telegram user id，多个 id 用逗号分隔，例如 `123,456`。
 - `WORKSPACE_ROOT`: 允许被管理的项目根目录。
 - `PROJECTS`: 可选项目列表，格式是 `name:/abs/path`。项目路径必须在 `WORKSPACE_ROOT` 里面。
-- `DATABASE_URL`: PostgreSQL 连接地址。默认和 Docker Compose 里的数据库匹配。
+- `DATABASE_URL`: PostgreSQL 连接地址。默认使用 `002_infrastructure/.env.example` 的 PostgreSQL 账号、密码和端口，并保留项目独立数据库。
 - `CODEX_BIN`: Codex CLI 命令，默认是 `codex`。
 - `PROGRESS_THROTTLE_SECONDS`: Telegram 进度消息节流时间，默认 45 秒。
 
@@ -69,25 +70,19 @@ PROJECTS=foo:/abs/workspace/foo,bar:/abs/workspace/bar
 
 ## PostgreSQL
 
-本地不需要直接安装 PostgreSQL，用 Docker 启动即可：
+本项目复用同级 `002_infrastructure` 的 `infra-postgres`，不再维护项目内 PostgreSQL 容器：
 
 ```bash
-docker compose up -d postgres
+make -C ../002_infrastructure up-postgres
 ```
 
-默认容器会创建：
+默认连接配置：
 
 ```env
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/remote_codex_telegram
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/remote_codex_telegram
 ```
 
-首次启动前跑 migration：
-
-```bash
-pnpm db:migrate
-```
-
-如果你不用 Docker，而是连接已有 PostgreSQL，可以先确保数据库存在：
+首次启动前创建项目数据库并跑 migration：
 
 ```bash
 pnpm db:ensure
@@ -99,7 +94,7 @@ pnpm db:migrate
 开发目录内启动：
 
 ```bash
-docker compose up -d postgres
+make -C ../002_infrastructure up-postgres
 pnpm start
 ```
 
@@ -200,7 +195,7 @@ pnpm db:generate
 
 ```bash
 pnpm check
-docker compose config
+make -C ../002_infrastructure status
 ```
 
 当前测试覆盖：
@@ -249,10 +244,10 @@ PROJECTS=demo:/Users/me/projects/demo
 
 ### 数据库连不上
 
-确认 Docker PostgreSQL 已启动：
+确认共享 PostgreSQL 已启动：
 
 ```bash
-docker compose up -d postgres
+make -C ../002_infrastructure up-postgres
 ```
 
 然后确认 `.env` 的 `DATABASE_URL` 和 README 示例一致。

@@ -46,6 +46,19 @@ describe("config parsing", () => {
     expect(config.projects[0]?.path).toBe(projectPath);
   });
 
+  it("allows projects to be managed entirely from Telegram", () => {
+    const workspaceRoot = createTempWorkspace();
+
+    const config = parseConfig({
+      TELEGRAM_BOT_TOKEN: "token",
+      TELEGRAM_ALLOWED_USER_IDS: "123",
+      WORKSPACE_ROOT: workspaceRoot,
+      DATABASE_URL: "postgres://postgres:postgres@localhost:5432/remote_codex_telegram"
+    });
+
+    expect(config.projects).toEqual([]);
+  });
+
   it("rejects malformed Telegram user ids", () => {
     const workspaceRoot = createTempWorkspace();
     const projectPath = path.join(workspaceRoot, "demo");

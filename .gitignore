@@ -3,6 +3,7 @@ dist/
 .env
 .env.local
 .codex
+.codegraph/
 coverage/
 src/generated/app-server/
 .remote-codex/

@@ -12,7 +12,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   CODEX_BIN: z.string().default("codex"),
   APP_SERVER_LISTEN: z.string().default("stdio://"),
-  PROJECTS: z.string().min(1),
+  PROJECTS: z.string().default(""),
   PROGRESS_THROTTLE_SECONDS: z.coerce.number().int().min(10).max(300).default(45)
 });
 
@@ -73,10 +73,6 @@ function parseProjects(raw: string, workspaceRoot: string): ProjectConfig[] {
 
       return { name, path: resolved };
     });
-
-  if (projects.length === 0) {
-    throw new Error("At least one project must be configured");
-  }
 
   return projects;
 }

@@ -11,7 +11,7 @@ export async function createTaskFromText(ctx: Context, deps: BotDeps, instructio
   await ctx.reply("👍 Controller 已收到");
   const session = await deps.sessions.get(telegramUserId(ctx));
   if (!session?.currentProject) {
-    await ctx.reply("请先用 /select <project> 选择项目");
+    await ctx.reply("请先用 /select <三位编号> 选择项目");
     return;
   }
 

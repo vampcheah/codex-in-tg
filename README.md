@@ -27,7 +27,7 @@ pnpm db:migrate
 pnpm start
 ```
 
-启动前必须编辑 `.env`，至少填好 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_ALLOWED_USER_IDS`、`WORKSPACE_ROOT` 和 `PROJECTS`。
+启动前必须编辑 `.env`，至少填好 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_ALLOWED_USER_IDS` 和 `WORKSPACE_ROOT`。
 
 ## 配置 `.env`
 
@@ -46,7 +46,7 @@ WORKSPACE_ROOT=/absolute/path/to/your/workspace
 DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/remote_codex_telegram
 CODEX_BIN=codex
 APP_SERVER_LISTEN=stdio://
-PROJECTS=my_project:/absolute/path/to/your/workspace/my_project
+PROJECTS=
 PROGRESS_THROTTLE_SECONDS=45
 ```
 
@@ -54,8 +54,8 @@ PROGRESS_THROTTLE_SECONDS=45
 
 - `TELEGRAM_BOT_TOKEN`: Telegram bot token，从 BotFather 获取。
 - `TELEGRAM_ALLOWED_USER_IDS`: 允许使用这个 bot 的 Telegram user id，多个 id 用逗号分隔，例如 `123,456`。
-- `WORKSPACE_ROOT`: 允许被管理的项目根目录。
-- `PROJECTS`: 可选项目列表，格式是 `name:/abs/path`。项目路径必须在 `WORKSPACE_ROOT` 里面。
+- `WORKSPACE_ROOT`: 允许被管理的项目根目录。`/projects` 会扫描其第一层中符合 `NNN_name` 格式的目录。
+- `PROJECTS`: 可选的初始项目列表，格式是 `name:/abs/path`。项目路径必须在 `WORKSPACE_ROOT` 里面；之后可从 Telegram 添加，不需要修改 `.env` 或重启。
 - `DATABASE_URL`: PostgreSQL 连接地址。默认使用 `002_infrastructure/.env.example` 的 PostgreSQL 账号、密码和端口，并保留项目独立数据库。
 - `CODEX_BIN`: Codex CLI 命令，默认是 `codex`。
 - `PROGRESS_THROTTLE_SECONDS`: Telegram 进度消息节流时间，默认 45 秒。
@@ -66,7 +66,7 @@ PROGRESS_THROTTLE_SECONDS=45
 PROJECTS=foo:/abs/workspace/foo,bar:/abs/workspace/bar
 ```
 
-项目名只允许字母、数字、下划线和横线。
+项目名只允许字母、数字、下划线和横线；自动发现和远程新建使用 `3 位数字_名字` 格式，例如 `017_codex_in_tg`。
 
 ## PostgreSQL
 
@@ -138,11 +138,10 @@ pnpm setup
 ## Telegram 命令
 
 - `/help`: 查看指令
-- `/projects`: 显示项目按钮列表
-- `/projects list`: 显示项目按钮列表
-- `/projects add <name> <path>`: 添加项目
-- `/projects remove <name>`: 移除项目
-- `/select <project>`: 选择当前项目
+- `/projects`: 扫描并显示 `WORKSPACE_ROOT` 下所有 `NNN_name` 项目目录
+- `/projects list`: 扫描并显示项目按钮列表
+- `/projects add <NNN_name> [path]`: 添加并选择项目；省略路径时创建 `WORKSPACE_ROOT/<NNN_name>`
+- `/select <NNN|project>`: 按三位编号（如 `017`）或完整名称选择当前项目
 - `/current`: 查看当前项目
 - `/exit`: 退出当前项目上下文
 - `/new <instruction>`: 创建任务

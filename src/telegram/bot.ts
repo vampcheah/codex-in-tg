@@ -42,7 +42,7 @@ export function createTelegramBot(token: string, deps: BotDeps): Bot {
   bot.command("select", async (ctx) => {
     const projectName = commandPayload(ctx);
     if (!projectName) {
-      await ctx.reply("用法：/select <project>");
+      await ctx.reply("用法：/select <NNN|project>");
       return;
     }
     await selectProject(ctx, deps, projectName);
@@ -186,11 +186,10 @@ function helpText(): string {
   return [
     "DevAI 指令：",
     "",
-    "/projects - 显示项目按钮列表",
-    "/projects list - 显示项目按钮列表",
-    "/projects add <name> <path> - 添加项目",
-    "/projects remove <name> - 移除项目",
-    "/select <project> - 选择项目",
+    "/projects - 扫描并显示 WORKSPACE_ROOT 下的 NNN_name 项目",
+    "/projects list - 扫描并显示项目按钮列表",
+    "/projects add <NNN_name> [path] - 添加并选择项目；省略 path 时创建目录",
+    "/select <NNN|project> - 按三位编号或完整名称选择项目",
     "/current - 查看当前项目",
     "/exit - 退出当前项目上下文",
     "",

@@ -103,7 +103,7 @@ export class TaskService {
 
   async clearStatus(projectName: string | null | undefined, telegramUserId: string): Promise<string> {
     if (!projectName) {
-      return "请先用 /select <project> 选择项目";
+      return "请先用 /select <三位编号> 选择项目";
     }
 
     const activeTasks = await this.tasks.listActiveForUserProject({ telegramUserId, projectName });

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildApprovalResponse, buildUnsupportedRequestResponse } from "../src/controller/approval-manager.js";
+import {
+  approvalServerRequestId,
+  buildApprovalResponse,
+  buildUnsupportedRequestResponse
+} from "../src/controller/approval-manager.js";
 import type { ServerRequest } from "../src/generated/app-server/ServerRequest";
 
 describe("approval response mapping", () => {
@@ -47,5 +51,10 @@ describe("approval response mapping", () => {
       result: { action: "cancel", content: null, _meta: null }
     });
     expect(buildUnsupportedRequestResponse("account/chatgptAuthTokens/refresh" as ServerRequest["method"]).type).toBe("error");
+  });
+
+  it("preserves the original JSON-RPC request id type", () => {
+    expect(approvalServerRequestId({ serverRequestId: "42", request: { id: 42 } })).toBe(42);
+    expect(approvalServerRequestId({ serverRequestId: "legacy", request: {} })).toBe("legacy");
   });
 });

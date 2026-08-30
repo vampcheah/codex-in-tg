@@ -2,7 +2,7 @@ import type { ServerRequest } from "../generated/app-server/ServerRequest";
 import type { ServerNotification } from "../generated/app-server/ServerNotification";
 import type { AppServerClient } from "../app-server/client.js";
 import type { ApprovalRepository, TaskRepository } from "../db/repositories.js";
-import type { TaskRow } from "../db/schema.js";
+import type { ApprovalRow, TaskRow } from "../db/schema.js";
 import type { TelegramNotifier, ApprovalCardDetails } from "../telegram/notifier.js";
 import type { ApprovalAction, ApprovalStatus } from "../types.js";
 import type { TaskRunner } from "./task-runner.js";
@@ -87,7 +87,7 @@ export class ApprovalManager {
     }
 
     const response = buildApprovalResponse(approval.method, action, approval.request);
-    this.appServer.respond(approval.serverRequestId, response);
+    this.appServer.respond(approvalServerRequestId(approval), response);
     const status = approvalStatusForAction(action);
     await this.approvals.resolve(approval.id, status, response);
 
@@ -122,6 +122,21 @@ export class ApprovalManager {
     }
 
     return `已重新发送 ${pending.length} 个待批准请求`;
+  }
+
+  async cancelPendingApprovals(input: { telegramUserId: string; projectName: string }): Promise<number> {
+    // ponytail: 1000 is a practical safety cap; paginate if one user can accumulate more pending approvals.
+    const pending = await this.approvals.listPendingForUser({ ...input, limit: 1000 });
+    for (const { approval } of pending) {
+      const response = buildApprovalResponse(approval.method, "cancel", approval.request);
+      try {
+        this.appServer.respond(approvalServerRequestId(approval), response);
+      } catch {
+        // Clearing must still release local state when app-server is unavailable.
+      }
+      await this.approvals.resolve(approval.id, "cancelled", response);
+    }
+    return pending.length;
   }
 
   async handleNotification(notification: ServerNotification): Promise<void> {
@@ -217,6 +232,13 @@ function approvalStatusForAction(action: ApprovalAction): ApprovalStatus {
   if (action === "accept") return "accepted";
   if (action === "decline") return "declined";
   return "cancelled";
+}
+
+export function approvalServerRequestId(
+  approval: Pick<ApprovalRow, "request" | "serverRequestId">
+): string | number {
+  const id = (approval.request as { id?: unknown })?.id;
+  return typeof id === "string" || typeof id === "number" ? id : approval.serverRequestId;
 }
 
 function buildApprovalDetails(request: ServerRequest): ApprovalCardDetails {

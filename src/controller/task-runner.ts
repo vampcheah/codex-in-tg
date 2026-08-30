@@ -92,6 +92,31 @@ export class TaskRunner {
     }
   }
 
+  async forceStopProjectTasks(telegramUserId: string, projectName: string): Promise<number> {
+    const tasks = await this.tasks.listOpenForUserProject({ telegramUserId, projectName });
+    for (const task of tasks) {
+      if (task.status === "queued" || task.status === "held") {
+        await this.tasks.transition(task.id, "stopped", { summary: "由 /clear 清除" });
+        continue;
+      }
+
+      if (task.status !== "stopping") {
+        await this.tasks.transition(task.id, "stopping");
+      }
+      if (task.threadId && task.turnId) {
+        void this.appServer.turnInterrupt(task.threadId, task.turnId).catch(() => undefined);
+      }
+      const latest = await this.tasks.get(task.id);
+      if (latest?.status === "stopping") {
+        await this.tasks.transition(task.id, "stopped", { summary: "由 /clear 强制停止" });
+      }
+      if (task.threadId) {
+        await this.sessions.clearCurrentThreadIfMatches(telegramUserId, task.threadId);
+      }
+    }
+    return tasks.length;
+  }
+
   async handleNotification(notification: ServerNotification): Promise<void> {
     const method = notification.method;
     const params = notification.params as Record<string, unknown>;
@@ -256,7 +281,7 @@ export class TaskRunner {
       }
       const accepted = await this.tasks.update(starting.id, { threadId, turnId: turn.turn.id });
       const latest = await this.tasks.get(starting.id);
-      if (latest?.status === "stopping") {
+      if (!latest || latest.status === "stopping" || latest.status === "stopped") {
         await this.appServer.turnInterrupt(threadId, turn.turn.id);
         return;
       }
@@ -291,7 +316,10 @@ export class TaskRunner {
 
   private async stopIfRequested(taskId: string, projectName: string): Promise<boolean> {
     const latest = await this.tasks.get(taskId);
-    if (latest?.status !== "stopping") {
+    if (!latest || latest.status === "stopped") {
+      return true;
+    }
+    if (latest.status !== "stopping") {
       return false;
     }
     await this.tasks.transition(taskId, "stopped", { summary: "任务启动期间收到停止请求，未启动 DevAI turn" });

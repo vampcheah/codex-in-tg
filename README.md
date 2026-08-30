@@ -152,6 +152,7 @@ pnpm setup
 - `/pause <task_id>`: 暂停排队任务
 - `/resume <task_id>`: 恢复排队任务
 - `/stop <task_id>`: 停止任务
+- `/clear`: 强制取消批准、停止并清空当前项目的全部任务与上下文
 - `/logs <task_id>`: 查看任务事件
 - `/diff <task_id>`: 查看任务 diff
 
@@ -166,6 +167,7 @@ pnpm setup
 - `/resume` 只恢复 held task，使其回到 queued
 - running / waiting_approval task 不支持真正 pause/resume
 - `/stop` 对 active task 使用 app-server `turn/interrupt`
+- `/clear` 不依赖完成通知：尽力中断 active turn 后立即释放本地任务状态和队列
 - Controller 重启后，旧的 running task 会标记为 interrupted，后续队列会继续处理
 
 Approval 行为：

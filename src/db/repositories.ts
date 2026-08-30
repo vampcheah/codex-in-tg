@@ -285,6 +285,20 @@ export class TaskRepository {
       .orderBy(asc(tasks.createdAt));
   }
 
+  async listOpenForUserProject(input: { telegramUserId: string; projectName: string }) {
+    return this.db
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.telegramUserId, input.telegramUserId),
+          eq(tasks.projectName, input.projectName),
+          inArray(tasks.status, openStatuses)
+        )
+      )
+      .orderBy(asc(tasks.createdAt));
+  }
+
   async clearNonActiveForUserProject(input: { telegramUserId: string; projectName: string }) {
     const removableTasks = await this.db
       .select({ id: tasks.id })

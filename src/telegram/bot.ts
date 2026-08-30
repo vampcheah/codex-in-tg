@@ -90,6 +90,21 @@ export function createTelegramBot(token: string, deps: BotDeps): Bot {
     );
   });
 
+  bot.command("clear", async (ctx) => {
+    const userId = telegramUserId(ctx);
+    const session = await deps.sessions.get(userId);
+    if (!session?.currentProject) {
+      await ctx.reply("请先用 /select <三位编号> 选择项目");
+      return;
+    }
+    const input = { telegramUserId: userId, projectName: session.currentProject };
+    await deps.approvalManager.cancelPendingApprovals(input);
+    const stopped = await deps.taskRunner.forceStopProjectTasks(userId, session.currentProject);
+    const cleared = await deps.taskService.clearStatus(session.currentProject, userId);
+    await deps.sessions.setCurrentThread(userId, null);
+    await ctx.reply(stopped > 0 ? `已强制停止 ${stopped} 个任务。${cleared}` : cleared);
+  });
+
   bot.command("logs", async (ctx) => {
     await replyTaskCommand(ctx, commandPayload(ctx), "用法：/logs <task_id>", async (taskId) =>
       truncate(await deps.taskService.logs(taskId, telegramUserId(ctx)), 3900)
@@ -120,6 +135,7 @@ export function createTelegramBot(token: string, deps: BotDeps): Bot {
     );
     await ctx.answerCallbackQuery({ text: result });
     await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
+    await ctx.reply(`✅ ${result}`);
   });
 
   bot.callbackQuery(/^project:select:(.+)$/, async (ctx) => {
@@ -204,6 +220,7 @@ function helpText(): string {
     "/pause <task_id> - 暂停排队任务",
     "/resume <task_id> - 恢复排队任务",
     "/stop <task_id> - 停止任务",
+    "/clear - 强制停止并清空当前项目的全部任务",
     "/logs <task_id> - 查看任务事件",
     "/diff <task_id> - 查看任务 diff"
   ].join("\n");
